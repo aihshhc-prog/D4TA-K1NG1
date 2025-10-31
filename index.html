@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+<title>Data King</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06060a;
+    --glow:#00ffcc;
+    --accent:#ff4c6a;
+    --muted:#9fb3c8;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:#e6fff6;overflow:hidden;-webkit-tap-highlight-color:transparent}
+
+/* Canvas (matrix rain) arka plan */
+  #matrixCanvas {
+    position:fixed;
+    inset:0;
+    z-index:0;
+    width:100%;
+    height:100%;
+    display:block;
+    background: linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.35));
+  }
+
+/* Ana içerik konteyneri */
+  .stage{
+    position:relative;
+    z-index:10; 
+    width:100%;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:28px 18px;
+    pointer-events:none;
+    text-align:center;
+  }
+
+/* Başlıklar - glitch */
+  .glitch-wrap{pointer-events:auto;max-width:1100px}
+  .glitch{
+    font-size: clamp(36px, 9vw, 84px);
+    font-weight:900;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--glow);
+    position:relative;
+    line-height:1;
+    margin:0;
+    padding:6px 12px;
+    text-align:center;
+    text-shadow:0 0 18px rgba(0,255,204,0.12);
+  }
+  .scanline{position:absolute;left:0;top:0;right:0;height:100%;pointer-events:none;background-image:linear-gradient(transparent 60%, rgba(255,255,255,0.02) 60%);background-size:100% 6px;mix-blend-mode:overlay;opacity:0.35;animation:scan 2s linear infinite}
+  @keyframes scan{0%{background-position:0 0}50%{background-position:0 30px}100%{background-position:0 60px}}
+
+  .sub {
+    margin-top:10px;
+    color:rgba(230,255,246,0.92);
+    font-size: clamp(14px, 2.4vw, 18px);
+    text-align:center;
+    max-width:980px;
+    pointer-events:none;
+  }
+
+/* Glitch alt yazı */
+  .subtitle-glitch{
+    margin-top:12px;
+    font-size: clamp(14px, 2.6vw, 20px);
+    color:#ff77ff;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-weight:700;
+    display:block;
+    word-break:break-word;
+  }
+
+/* ADMIN PANEL DÜZELTME */
+#adminPanel {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 9999; /* canvas üstünde olacak şekilde yüksek z-index */
+  pointer-events: auto;
+}
+
+#adminToggle {
+  width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#071823,#0a1620);
+  border:1px solid rgba(255,255,255,0.04); display:flex;align-items:center;justify-content:center;
+  cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.6); transition:transform .18s ease;
+  pointer-events:auto;
+}
+#adminToggle:hover{transform:translateY(-4px)}
+#adminIcon{width:22px;height:22px;border-radius:4px;background:linear-gradient(90deg,var(--glow),#a3ffea);box-shadow:0 0 10px rgba(0,255,204,0.12)}
+
+#adminBox {
+  position:fixed; top:70px; left:16px; width:360px; max-width:calc(100% - 40px);
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:12px; padding:12px; box-shadow:0 10px 40px rgba(0,0,0,0.6);
+  border:1px solid rgba(255,255,255,0.03);
+  transform-origin:top left; transform: translateY(-10px) scale(0.98); opacity:0;
+  pointer-events:auto; transition: all .28s cubic-bezier(.2,.9,.2,1);
+  z-index:9998;
+}
+#adminBox.open{transform: translateY(0) scale(1);opacity:1;pointer-events:auto}
+#adminBox h4{margin:0 0 8px 0;color:var(--glow);font-weight:800}
+.control-row{display:flex;gap:8px;margin-bottom:8px}
+.control-row button{flex:1;padding:10px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--glow),#79ffd6);color:#001318;font-weight:800;cursor:pointer}
+.control-row .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--glow);font-weight:700}
+
+/* Footer */
+.footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 40;
+  pointer-events: none;
+}
+.footer .bar {
+  background: linear-gradient(90deg, rgba(0,255,204,0.06), rgba(255,76,106,0.04));
+  color: rgba(230,255,246,0.95);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: monospace;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+  border: 1px solid rgba(255,255,255,0.03);
+  box-shadow: 0 6px 22px rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+@media (max-width: 480px) {
+  .footer .bar { font-size: 12px; padding: 7px 10px; }
+}
+
+/* Sosyal Medya Butonları */
+#socialButtons{
+  position:fixed;
+  top:16px;
+  left:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  z-index:9999;
+}
+.socialBtn{
+  background: linear-gradient(135deg,#ff4c6a,#00ffcc);
+  border:none;
+  border-radius:8px;
+  padding:8px 12px;
+  color:#001318;
+  font-weight:800;
+  cursor:pointer;
+  font-family: monospace;
+  box-shadow:0 4px 14px rgba(0,0,0,0.6);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.socialBtn:hover{
+  transform:translateY(-3px);
+  box-shadow:0 6px 20px rgba(0,0,0,0.7);
+}
+</style>
+</head>
+<body>
+
+<canvas id="matrixCanvas" aria-hidden="true"></canvas>
+
+<div class="stage" role="main">
+  <div class="glitch-wrap" aria-live="polite">
+    <h1 class="glitch" data-text="DATA KING">DATA KING</h1>
+    <div class="scanline" aria-hidden="true"></div>
+    <div style="height:10px"></div>
+    <div class="subtitle-glitch" aria-hidden="true">HER TÜRLÜ HESAP İÇİN 1997 CHE|</div>
+    <p class="sub">Sanal yüzeyde stil sahibi bir gösterge — efektleri admin ile kontrol et.</p>
+  </div>
+</div>
+
+<!-- Sosyal Medya Butonları -->
+<div id="socialButtons">
+  <button class="socialBtn" onclick="window.open('https://www.instagram.com/dasadasdasdas/','_blank')">Instagram</button>
+  <button class="socialBtn" onclick="window.open('https://www.facebook.com/buna/','_blank')">Facebook</button>
+  <button class="socialBtn" onclick="window.open('https://twitter.com/D4taK1ng/','_blank')">Twitter</button>
+</div>
+
+<!-- Admin panel -->
+<div id="adminPanel" aria-hidden="false">
+  <div id="adminToggle" title="Admin" role="button" aria-pressed="false" aria-label="Admin toggle">
+    <div id="adminIcon" aria-hidden="true"></div>
+  </div>
+
+  <div id="adminBox" role="dialog" aria-hidden="true">
+    <h4>Admin Paneli</h4>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="adminPass" type="password" placeholder="Şifre gir" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--glow)" />
+      <button id="adminEnter" style="padding:8px 12px;border-radius:8px;background:linear-gradient(90deg,var(--glow),#79ffd6);color:#001318;font-weight:800;cursor:pointer">Giriş</button>
+    </div>
+
+    <div class="control-row">
+      <button id="bgBtn">Arka Plan Değiştir</button>
+      <button class="ghost" id="msgBtn">Sihirli Mesaj</button>
+    </div>
+
+    <div class="control-row">
+      <button id="rainToggle" class="ghost">Yağmayı Durdur</button>
+      <button id="flashBtn" class="ghost">Kısa Flash</button>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer" aria-hidden="false">
+  <div class="bar">DATA KING — TÜM HAKLARI GİZLİDİR © 2025</div>
+</footer>
+
+<script>
+// MATRIX RAIN
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+let w = canvas.width = window.innerWidth;
+let h = canvas.height = window.innerHeight;
+const chars = '01ᚠᛗ᛬<>/{}[]()#@$%^&*-+=;:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const fontSize = 16;
+let columns = Math.floor(w / fontSize);
+let drops = new Array(columns).fill(1);
+let rainActive = true;
+function randChar(){ return chars.charAt(Math.floor(Math.random() * chars.length)); }
+window.addEventListener('resize', ()=>{
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+  columns = Math.floor(w / fontSize);
+  drops = new Array(columns).fill(1);
+});
+function draw(){
+  if(!rainActive){ ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0,0,w,h); requestAnimationFrame(draw); return; }
+  ctx.fillStyle = 'rgba(0,0,0,0.06)';
+  ctx.fillRect(0,0,w,h);
+  ctx.font = fontSize + 'px monospace';
+  for(let i=0;i<columns;i++){
+    const text = randChar();
+    ctx.fillStyle = (i%6===0) ? 'rgba(200,255,180,1)' : 'rgba(0,255,128,0.85)';
+    ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+    if(Math.random() > 0.975) drops[i] += 2;
+    else drops[i] += 1;
+    if(drops[i]*fontSize > h && Math.random() > 0.975) drops[i]=0;
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+// Admin panel toggle
+const toggle = document.getElementById('adminToggle');
+const box = document.getElementById('adminBox');
+toggle.addEventListener('click', ()=>{ box.classList.toggle('open'); });
+
+// Admin şifre kontrolü
+const enterBtn = document.getElementById('adminEnter');
+enterBtn.addEventListener('click', ()=>{
+  const pass = document.getElementById('adminPass').value;
+  if(pass === 'Datalaranlar'){ alert('Admin paneline giriş başarılı!'); box.classList.remove('open'); }
+  else alert('Şifre yanlış!');
+});
+</script>
+
+</body>
+</html>
